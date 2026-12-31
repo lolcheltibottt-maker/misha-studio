@@ -1,0 +1,24 @@
+# Проверка обновления: ставит «старую» программу и смотрит, заменит ли она себя последним выпуском.
+name: Update test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Old version updates itself
+        run: |
+          curl -fsSLo app.zip https://github.com/${{ github.repository }}/releases/latest/download/Misha-Studio-Mac.zip
+          ditto -x -k app.zip /Applications
+          A="/Applications/Misha Studio.app"; P="$A/Contents/Info.plist"; ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$P"; }
+          NEW="$(ver)"; /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$P"; codesign --force --deep --sign - "$A"
+          echo "before $(ver), latest $NEW"
+          KOLOBEAT_FAKE_VERSION=1.0.0 "$A/Contents/MacOS/Misha Studio" --update-test & OLD=$!
+          for i in $(seq 90); do kill -0 $OLD 2>/dev/null || break; sleep 1; done
+          wait $OLD; echo "old exit $?"
+          sleep 6; echo "after $(ver)"; test "$(ver)" = "$NEW"
+          codesign --verify --deep --strict "$A"
+          pgrep -fl "Misha Studio"
+          test -z "$(ls -d /Applications/.misha-update-* 2>/dev/null)"

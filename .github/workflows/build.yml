@@ -27,6 +27,7 @@ jobs:
           lipo -archs "$A/Contents/MacOS/Misha Studio"
           mkdir dmg && ditto "$A" "dmg/Misha Studio.app" && ln -s /Applications dmg/Applications
           hdiutil create -volname "Misha Studio" -srcfolder dmg -ov -format UDZO Misha-Studio-Mac.dmg
+          ditto -c -k --keepParent "$A" Misha-Studio-Mac.zip
       - name: Plugin check
         timeout-minutes: 5
         run: |
@@ -42,7 +43,7 @@ jobs:
         timeout-minutes: 4
         run: KOLOBEAT_DATA="$PWD/shots-data" "dmg/Misha Studio.app/Contents/MacOS/Misha Studio" --shots "$PWD/shots" && cat shots/ui.txt
       - uses: actions/upload-artifact@v4
-        with: { name: Misha-Studio-Mac, path: Misha-Studio-Mac.dmg }
+        with: { name: Misha-Studio-Mac, path: "Misha-Studio-Mac.*" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mac-shots, path: shots, if-no-files-found: ignore }

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(Kolobeat VERSION 2.0.0 LANGUAGES C CXX)
+project(Kolobeat VERSION 2.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")   # один файл без установки библиотек Microsoft
@@ -21,7 +21,7 @@ endif()
 set(KB_CORE src/Model.cpp src/Dsp.cpp src/Plugins.cpp src/Engine.cpp)
 set(KB_DEFS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_PLUGINHOST_AU=1 JUCE_ASIO=1
     JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_STRICT_REFCOUNTEDPOINTER=0)
-set(KB_LIBS juce::juce_audio_utils juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_extra)
+set(KB_LIBS juce::juce_audio_utils juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_extra juce::juce_cryptography)
 
 file(GLOB KB_ASSETS CONFIGURE_DEPENDS assets/*)
 juce_add_binary_data(KbAssets SOURCES ${KB_ASSETS})
@@ -41,6 +41,7 @@ juce_add_gui_app(Kolobeat PRODUCT_NAME "Misha Studio" COMPANY_NAME "Misha Studio
   DOCUMENT_EXTENSIONS kolobeat)
 file(GLOB KB_UI CONFIGURE_DEPENDS src/ui/*.cpp)
 target_sources(Kolobeat PRIVATE ${KB_UI})
+target_compile_definitions(Kolobeat PRIVATE KB_VERSION="${PROJECT_VERSION}")
 kb_setup(Kolobeat)
 
 juce_add_console_app(KolobeatTests PRODUCT_NAME "KolobeatTests")

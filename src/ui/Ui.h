@@ -77,3 +77,5 @@ void showLearn (int tab = 0); void showZames(); void showGame(); void showWelcom
 juce::Component* findUi (const juce::String& id);   // по componentID, для уроков
 juce::Component* mainView(); void setTab (Tab); juce::StringArray wantedSteps(); extern juce::String wantChannel;
 bool rollKey (const juce::KeyPress&); bool songKey (const juce::KeyPress&);
+// Обновления
+void checkUpdates (bool manual, bool test = false); void stopUpdates(); void finishUpdate(); juce::String appVersion();
