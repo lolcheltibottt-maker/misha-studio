@@ -1,0 +1,47 @@
+name: Kolobeat
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Xcode
+      - name: Build
+        run: cmake --build build --config Release --target Kolobeat KolobeatTests -- -quiet
+      - name: Tests
+        run: |
+          T="$(find build/KolobeatTests_artefacts -type f -name KolobeatTests | head -1)"
+          for p in sounds fx genres misc; do "$T" out $p > $p.txt & pids="$pids $!"; done
+          for i in $pids; do wait $i || bad=1; done
+          cat sounds.txt fx.txt genres.txt misc.txt
+          test -z "$bad"
+      - name: Package
+        run: |
+          A="$(find build/Kolobeat_artefacts -maxdepth 3 -name "Misha Studio.app" | head -1)"
+          codesign --force --deep --sign - "$A"
+          codesign --verify --deep --strict "$A"
+          lipo -archs "$A/Contents/MacOS/Misha Studio"
+          mkdir dmg && ditto "$A" "dmg/Misha Studio.app" && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Misha Studio" -srcfolder dmg -ov -format UDZO Misha-Studio-Mac.dmg
+      - name: Interface check
+        continue-on-error: true
+        timeout-minutes: 4
+        run: KOLOBEAT_DATA="$PWD/shots-data" "dmg/Misha Studio.app/Contents/MacOS/Misha Studio" --shots "$PWD/shots" && cat shots/ui.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: Misha-Studio-Mac, path: Misha-Studio-Mac.dmg }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-shots, path: shots, if-no-files-found: ignore }
+  windows:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --target Kolobeat --parallel
+      - uses: actions/upload-artifact@v4
+        with: { name: Misha-Studio-Windows, path: build/Kolobeat_artefacts/Release/Misha Studio.exe }
