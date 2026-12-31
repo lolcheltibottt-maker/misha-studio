@@ -27,6 +27,16 @@ jobs:
           lipo -archs "$A/Contents/MacOS/Misha Studio"
           mkdir dmg && ditto "$A" "dmg/Misha Studio.app" && ln -s /Applications dmg/Applications
           hdiutil create -volname "Misha Studio" -srcfolder dmg -ov -format UDZO Misha-Studio-Mac.dmg
+      - name: Plugin check
+        timeout-minutes: 5
+        run: |
+          APP="$PWD/dmg/Misha Studio.app/Contents/MacOS/Misha Studio"
+          "$APP" --scan-plugin AudioUnit "AudioUnit:Synths/aumu,dls ,appl" "$PWD/au.xml" && cat au.xml && grep -q 'format="AudioUnit"' au.xml
+          curl -sSLo surge.zip https://github.com/surge-synthesizer/releases-xt/releases/download/1.3.4/surge-xt-macos-1.3.4-pluginsonly.zip
+          mkdir surge && ditto -x -k surge.zip surge
+          V="$(find "$PWD/surge" -name 'Surge XT.vst3' -not -path '*__MACOSX*' | head -1)"; E="$(find "$PWD/surge" -name 'Surge XT Effects.vst3' -not -path '*__MACOSX*' | head -1)"
+          "$APP" --scan-plugin VST3 "$V" "$PWD/vst.xml" && cat vst.xml && grep -q 'name="Surge XT"' vst.xml
+          "$(find build/KolobeatTests_artefacts -type f -name KolobeatTests | head -1)" out plugins "$V" "$E"
       - name: Interface check
         continue-on-error: true
         timeout-minutes: 4
